@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { useBoards } from './hooks/useBoards'
 import { useTheme } from './hooks/useTheme'
 import { Dashboard } from './components/Dashboard'
-import { Canvas } from './components/Canvas'
+
+const Canvas = lazy(() => import('./components/Canvas').then(m => ({ default: m.Canvas })))
 
 export default function App() {
   const { theme, toggleTheme } = useTheme()
@@ -46,14 +47,16 @@ export default function App() {
           onImport={importBoard}
         />
       ) : (
-        <Canvas
-          board={activeBoard}
-          onBack={() => setActiveBoardId(null)}
-          onSave={saveBoard}
-          onRename={renameBoard}
-          onExport={exportBoard}
-          theme={theme}
-        />
+        <Suspense fallback={null}>
+          <Canvas
+            board={activeBoard}
+            onBack={() => setActiveBoardId(null)}
+            onSave={saveBoard}
+            onRename={renameBoard}
+            onExport={exportBoard}
+            theme={theme}
+          />
+        </Suspense>
       )}
     </>
   )
