@@ -21,9 +21,12 @@ function persist(boards: Board[]): void {
 export function useBoards() {
   const [boards, setBoards] = useState<Board[]>(load)
 
-  function update(next: Board[]): void {
-    persist(next)
-    setBoards(next)
+  function update(fn: (prev: Board[]) => Board[]): void {
+    setBoards(prev => {
+      const next = fn(prev)
+      persist(next)
+      return next
+    })
   }
 
   function createBoard(name: string): Board {
@@ -34,16 +37,16 @@ export function useBoards() {
       elements: [],
       appState: {},
     }
-    update([board, ...boards])
+    update(prev => [board, ...prev])
     return board
   }
 
   function deleteBoard(id: string): void {
-    update(boards.filter(b => b.id !== id))
+    update(prev => prev.filter(b => b.id !== id))
   }
 
   function renameBoard(id: string, name: string): void {
-    update(boards.map(b => b.id === id ? { ...b, name, updatedAt: Date.now() } : b))
+    update(prev => prev.map(b => b.id === id ? { ...b, name, updatedAt: Date.now() } : b))
   }
 
   function saveBoard(
@@ -51,7 +54,7 @@ export function useBoards() {
     elements: readonly ExcalidrawElement[],
     appState: Partial<AppState>,
   ): void {
-    update(boards.map(b =>
+    update(prev => prev.map(b =>
       b.id === id ? { ...b, elements, appState, updatedAt: Date.now() } : b,
     ))
   }
@@ -79,6 +82,9 @@ export function useBoards() {
   async function importBoard(file: File): Promise<void> {
     const text = await file.text()
     const json = JSON.parse(text)
+    if (typeof json !== 'object' || json === null || json.type !== 'excalidraw') {
+      throw new Error('Not a valid .excalidraw file')
+    }
     const name = file.name.replace(/\.excalidraw$/, '')
     const board: Board = {
       id: crypto.randomUUID(),
@@ -87,7 +93,7 @@ export function useBoards() {
       elements: json.elements ?? [],
       appState: json.appState ?? {},
     }
-    update([board, ...boards])
+    update(prev => [board, ...prev])
   }
 
   return { boards, createBoard, deleteBoard, renameBoard, saveBoard, exportBoard, importBoard }
