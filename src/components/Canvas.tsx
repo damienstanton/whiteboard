@@ -23,6 +23,10 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, theme }: Pro
     setNameValue(board.name)
   }, [board.name])
 
+  useEffect(() => {
+    return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
+  }, [])
+
   const handleChange = useCallback(
     (elements: readonly ExcalidrawElement[], appState: AppState) => {
       if (saveTimer.current) clearTimeout(saveTimer.current)

@@ -44,14 +44,14 @@ export function Dashboard({ boards, onOpen, onCreate, onDelete, onRename, onImpo
     setEditingName(board.name)
   }
 
-  function commitRename(id: string) {
+  function commitRename(id: string, currentName: string) {
     const trimmed = editingName.trim()
-    if (trimmed) onRename(id, trimmed)
+    if (trimmed && trimmed !== currentName) onRename(id, trimmed)
     setEditingId(null)
   }
 
-  function handleRenameKey(e: React.KeyboardEvent, id: string) {
-    if (e.key === 'Enter') commitRename(id)
+  function handleRenameKey(e: React.KeyboardEvent, id: string, currentName: string) {
+    if (e.key === 'Enter') commitRename(id, currentName)
     if (e.key === 'Escape') setEditingId(null)
   }
 
@@ -102,7 +102,7 @@ export function Dashboard({ boards, onOpen, onCreate, onDelete, onRename, onImpo
         gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
         gap: '12px',
       }}>
-        {boards.map(board => (
+        {boards.slice().sort((a, b) => b.updatedAt - a.updatedAt).map(board => (
           <div
             key={board.id}
             onClick={() => onOpen(board.id)}
@@ -123,8 +123,8 @@ export function Dashboard({ boards, onOpen, onCreate, onDelete, onRename, onImpo
                 autoFocus
                 value={editingName}
                 onChange={e => setEditingName(e.target.value)}
-                onBlur={() => commitRename(board.id)}
-                onKeyDown={e => handleRenameKey(e, board.id)}
+                onBlur={() => commitRename(board.id, board.name)}
+                onKeyDown={e => handleRenameKey(e, board.id, board.name)}
                 onClick={e => e.stopPropagation()}
                 style={{
                   fontSize: '14px',
