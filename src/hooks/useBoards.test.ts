@@ -88,7 +88,7 @@ describe('exportBoard', () => {
     vi.spyOn(document.body, 'removeChild').mockImplementation(() => anchor)
 
     let captured: Blob | undefined
-    createObjectURL.mockImplementation((b: Blob) => { captured = b; return 'blob:mock' })
+    ;(createObjectURL as any).mockImplementation((b: Blob) => { captured = b; return 'blob:mock' })
 
     act(() => { result.current.exportBoard(id!) })
 
