@@ -30,6 +30,8 @@ export function RustBadgeOverlay({ elements, validIds, viewport }: Props) {
         <div
           key={id}
           data-testid="rust-badge"
+          aria-label="Valid Rust syntax"
+          role="img"
           style={{
             position: 'absolute',
             left,
