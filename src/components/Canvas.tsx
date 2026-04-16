@@ -83,17 +83,23 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
 
       setValidIds(prev => {
         const elIds = new Set(elements.map(e => e.id))
-        const next = new Set([...prev].filter(id => elIds.has(id)))  // prune deleted
+        let changed = false
+        const next = new Set(prev)
+
+        for (const id of prev) {
+          if (!elIds.has(id)) { next.delete(id); changed = true }
+        }
 
         if (prevEditingId !== null && currentEditingId === null && rustReady) {
           const el = elements.find(e => e.id === prevEditingId)
           if (el?.type === 'text') {
             const text = (el as ExcalidrawTextElement).text
-            if (validate(text)) next.add(prevEditingId)
-            else next.delete(prevEditingId)
+            if (validate(text) && !next.has(prevEditingId)) { next.add(prevEditingId); changed = true }
+            else if (!validate(text) && next.has(prevEditingId)) { next.delete(prevEditingId); changed = true }
           }
         }
-        return next
+
+        return changed ? next : prev
       })
 
       // Must stay below setValidIds: the functional updater closes over prevEditingId
