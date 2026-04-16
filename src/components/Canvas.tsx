@@ -1,8 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import '@excalidraw/excalidraw/index.css'
 import { Excalidraw } from '@excalidraw/excalidraw'
 import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
 import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
+import type { ToolType } from '@excalidraw/excalidraw/types'
 import type { Board } from '../types'
+import type { ExcalidrawTextElement } from '@excalidraw/excalidraw/element/types'
+import { useRustValidator } from '../hooks/useRustValidator'
+import { RustBadgeOverlay } from './RustBadgeOverlay'
+
+const TOOL_KEYS: Partial<Record<string, ToolType>> = {
+  '1': 'selection',
+  '2': 'rectangle',
+  '3': 'diamond',
+  '4': 'ellipse',
+  '5': 'arrow',
+  '6': 'line',
+  '7': 'freedraw',
+  '8': 'text',
+  '9': 'image',
+  '0': 'hand',
+}
 
 interface Props {
   board: Board
@@ -10,14 +28,25 @@ interface Props {
   onSave: (id: string, elements: readonly ExcalidrawElement[], appState: Partial<AppState>) => void
   onRename: (id: string, name: string) => void
   onExport: (id: string) => void
+  onToggleTheme: () => void
   theme: 'light' | 'dark'
 }
 
-export function Canvas({ board, onBack, onSave, onRename, onExport, theme }: Props) {
+export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleTheme, theme }: Props) {
   const [editingName, setEditingName] = useState(false)
   const [nameValue, setNameValue] = useState(board.name)
+  const [excalidrawReady, setExcalidrawReady] = useState(false)
+  const [validIds, setValidIds] = useState<Set<string>>(new Set())
+  const [viewport, setViewport] = useState({
+    scrollX: (board.appState as AppState).scrollX ?? 0,
+    scrollY: (board.appState as AppState).scrollY ?? 0,
+    zoom: ((board.appState as AppState).zoom ?? { value: 1 }) as { value: number },
+  })
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const apiRef = useRef<ExcalidrawImperativeAPI | null>(null)
+  const prevEditingIdRef = useRef<string | null>(null)
+  const currentElementsRef = useRef<readonly ExcalidrawElement[]>(board.elements)
+  const { validate, ready: rustReady } = useRustValidator()
 
   useEffect(() => {
     setNameValue(board.name)
@@ -27,14 +56,47 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, theme }: Pro
     return () => { if (saveTimer.current) clearTimeout(saveTimer.current) }
   }, [])
 
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const tool = TOOL_KEYS[e.key]
+      if (tool && apiRef.current) apiRef.current.setActiveTool({ type: tool })
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [])
+
   const handleChange = useCallback(
     (elements: readonly ExcalidrawElement[], appState: AppState) => {
+      currentElementsRef.current = elements
+      setViewport({ scrollX: appState.scrollX, scrollY: appState.scrollY, zoom: appState.zoom as { value: number } })
+
       if (saveTimer.current) clearTimeout(saveTimer.current)
       saveTimer.current = setTimeout(() => {
         onSave(board.id, elements, appState)
       }, 500)
+
+      const currentEditingId = appState.editingTextElement?.id ?? null
+      const prevEditingId = prevEditingIdRef.current
+
+      setValidIds(prev => {
+        const elIds = new Set(elements.map(e => e.id))
+        const next = new Set([...prev].filter(id => elIds.has(id)))  // prune deleted
+
+        if (prevEditingId !== null && currentEditingId === null && rustReady) {
+          const el = elements.find(e => e.id === prevEditingId)
+          if (el?.type === 'text') {
+            const text = (el as ExcalidrawTextElement).text
+            if (validate(text)) next.add(prevEditingId)
+            else next.delete(prevEditingId)
+          }
+        }
+        return next
+      })
+
+      prevEditingIdRef.current = currentEditingId
     },
-    [board.id, onSave],
+    [board.id, onSave, validate, rustReady],
   )
 
   function commitName() {
@@ -101,13 +163,25 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, theme }: Pro
         >
           Export
         </button>
+        <button
+          onClick={onToggleTheme}
+          title="Toggle theme"
+          style={{ fontSize: '18px', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}
+        >
+          {theme === 'dark' ? '☀' : '☾'}
+        </button>
       </div>
-      <div style={{ flex: 1 }}>
+      <div style={{ flex: 1, minHeight: 0, position: 'relative', visibility: excalidrawReady ? 'visible' : 'hidden' }}>
         <Excalidraw
-          excalidrawAPI={api => { apiRef.current = api }}
+          excalidrawAPI={api => { apiRef.current = api; setExcalidrawReady(true) }}
           initialData={{ elements: board.elements, appState: board.appState }}
           onChange={(elements, appState) => handleChange(elements as readonly ExcalidrawElement[], appState)}
           theme={theme}
+        />
+        <RustBadgeOverlay
+          elements={currentElementsRef.current}
+          validIds={validIds}
+          viewport={viewport}
         />
       </div>
     </div>
