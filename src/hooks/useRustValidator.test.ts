@@ -7,11 +7,15 @@ let mockHasError = false
 vi.mock('web-tree-sitter', () => {
   class MockParser {
     setLanguage() {}
-    parse() { return { rootNode: { hasError: () => mockHasError } } }
+    parse() {
+      return { rootNode: { get hasError() { return mockHasError } } }
+    }
   }
   (MockParser as any).init = () => Promise.resolve()
-  ;(MockParser as any).Language = { load: () => Promise.resolve({}) }
-  return { default: MockParser }
+  class MockLanguage {
+    static load() { return Promise.resolve(new MockLanguage()) }
+  }
+  return { Parser: MockParser, Language: MockLanguage }
 })
 
 import { normalizeRust, useRustValidator } from './useRustValidator'
@@ -74,7 +78,7 @@ describe('useRustValidator', () => {
     expect(result.current.validate('   ')).toBe(false)
   })
 
-  it('returns false when parse throws', async () => {
+  it('does not throw when called with arbitrary text', async () => {
     const { result } = renderHook(() => useRustValidator())
     await waitFor(() => expect(result.current.ready).toBe(true))
     // Force parse to throw by passing something parse can't handle
