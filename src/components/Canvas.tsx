@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import '@excalidraw/excalidraw/index.css'
 import { Excalidraw } from '@excalidraw/excalidraw'
-import type { ExcalidrawElement } from '@excalidraw/excalidraw/element/types'
-import type { AppState, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types'
-import type { ToolType } from '@excalidraw/excalidraw/types'
+import type { ExcalidrawElement, ExcalidrawTextElement } from '@excalidraw/excalidraw/element/types'
+import type { AppState, ExcalidrawImperativeAPI, ToolType } from '@excalidraw/excalidraw/types'
 import type { Board } from '../types'
-import type { ExcalidrawTextElement } from '@excalidraw/excalidraw/element/types'
 import { useRustValidator } from '../hooks/useRustValidator'
 import { RustBadgeOverlay } from './RustBadgeOverlay'
 
@@ -94,6 +92,8 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
         return next
       })
 
+      // Must stay below setValidIds: the functional updater closes over prevEditingId
+      // (snapshot taken above). Moving this ref update earlier would make that snapshot stale.
       prevEditingIdRef.current = currentEditingId
     },
     [board.id, onSave, validate, rustReady],
