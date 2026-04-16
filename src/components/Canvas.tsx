@@ -67,7 +67,11 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
   const handleChange = useCallback(
     (elements: readonly ExcalidrawElement[], appState: AppState) => {
       currentElementsRef.current = elements
-      setViewport({ scrollX: appState.scrollX, scrollY: appState.scrollY, zoom: appState.zoom as { value: number } })
+      setViewport(prev => {
+        const z = appState.zoom.value
+        if (prev.scrollX === appState.scrollX && prev.scrollY === appState.scrollY && prev.zoom.value === z) return prev
+        return { scrollX: appState.scrollX, scrollY: appState.scrollY, zoom: appState.zoom as { value: number } }
+      })
 
       if (saveTimer.current) clearTimeout(saveTimer.current)
       saveTimer.current = setTimeout(() => {
