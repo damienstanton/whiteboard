@@ -26,7 +26,10 @@ export function useRustValidator() {
     const normalized = normalizeRust(text)
     if (!normalized) return false
     try {
-      const tree = parserRef.current.parse(normalized)
+      // Wrap in a function body so statements/expressions are valid at parse level.
+      // Rust allows inner items (fn, struct, impl, trait) inside fn bodies, so this
+      // works for all Rust constructs, not just expressions.
+      const tree = parserRef.current.parse(`fn _(){${normalized}}`)
       return tree !== null && !tree.rootNode.hasError
     } catch {
       return false
