@@ -81,6 +81,8 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
       const currentEditingId = appState.editingTextElement?.id ?? null
       const prevEditingId = prevEditingIdRef.current
 
+
+
       setValidIds(prev => {
         const elIds = new Set(elements.map(e => e.id))
         let changed = false
