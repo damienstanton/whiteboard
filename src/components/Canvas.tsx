@@ -81,10 +81,18 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
       const currentEditingId = appState.editingTextElement?.id ?? null
       const prevEditingId = prevEditingIdRef.current
 
-
+      if (prevEditingId !== null && currentEditingId === null && rustReady) {
+        const el = elements.find(e => e.id === prevEditingId && !e.isDeleted)
+        if (el?.type === 'text') {
+          const text = (el as ExcalidrawTextElement).text
+          console.log('[badge] validating', JSON.stringify(text), '→', validate(text))
+        } else {
+          console.log('[badge] committed element is not text or not found', { prevEditingId, el })
+        }
+      }
 
       setValidIds(prev => {
-        const elIds = new Set(elements.map(e => e.id))
+        const elIds = new Set(elements.filter(e => !e.isDeleted).map(e => e.id))
         let changed = false
         const next = new Set(prev)
 
@@ -93,7 +101,7 @@ export function Canvas({ board, onBack, onSave, onRename, onExport, onToggleThem
         }
 
         if (prevEditingId !== null && currentEditingId === null && rustReady) {
-          const el = elements.find(e => e.id === prevEditingId)
+          const el = elements.find(e => e.id === prevEditingId && !e.isDeleted)
           if (el?.type === 'text') {
             const text = (el as ExcalidrawTextElement).text
             if (validate(text) && !next.has(prevEditingId)) { next.add(prevEditingId); changed = true }

@@ -30,7 +30,19 @@ export function useRustValidator() {
       // Rust allows inner items (fn, struct, impl, trait) inside fn bodies, so this
       // works for all Rust constructs, not just expressions.
       const tree = parserRef.current.parse(`fn _(){${normalized};}`)
-      return tree !== null && !tree.rootNode.hasError
+      if (tree === null || tree.rootNode.hasError) return false
+
+      // Reject bare single identifiers: they are syntactically valid Rust but
+      // indistinguishable from English labels (e.g. "Start", "End", "Note").
+      const block = tree.rootNode.firstNamedChild?.childForFieldName('body')
+      const stmts = block?.namedChildren ?? []
+      if (
+        stmts.length === 1 &&
+        stmts[0].type === 'expression_statement' &&
+        stmts[0].firstNamedChild?.type === 'identifier'
+      ) return false
+
+      return true
     } catch {
       return false
     }

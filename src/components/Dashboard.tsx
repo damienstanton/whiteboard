@@ -58,7 +58,7 @@ export function Dashboard({ boards, onOpen, onCreate, onDelete, onRename, onImpo
   return (
     <div style={{ padding: '24px', maxWidth: '960px', margin: '0 auto' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-        <h1 style={{ fontSize: '20px', fontWeight: 600, flex: 1 }}>Wisp Whiteboard</h1>
+        <h1 style={{ fontSize: '20px', fontWeight: 600, flex: 1 }}>Damien's Whiteboard</h1>
         <input
           ref={importRef}
           type="file"

@@ -17,15 +17,16 @@ export function RustBadgeOverlay({ elements, validIds, viewport }: Props) {
   const z = zoom.value
 
   const badges = elements
-    .filter(el => validIds.has(el.id))
+    .filter(el => validIds.has(el.id) && !el.isDeleted)
     .map(el => ({
       id: el.id,
       left: el.x * z + scrollX + el.width * z - 6,
       top: el.y * z + scrollY + el.height * z - 6,
     }))
+  console.log('[overlay] badges', badges.length, badges[0], { scrollX, scrollY, z })
 
   return (
-    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+    <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', zIndex: 10 }}>
       {badges.map(({ id, left, top }) => (
         <div
           key={id}

@@ -19,33 +19,34 @@ export default function App() {
 
   return (
     <>
-      <button
-        onClick={toggleTheme}
-        title="Toggle theme"
-        style={{
-          position: 'fixed',
-          top: '12px',
-          right: '16px',
-          zIndex: 100,
-          fontSize: '18px',
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          color: 'var(--text-muted)',
-        }}
-      >
-        {theme === 'dark' ? '☀' : '☾'}
-      </button>
-
       {activeBoard === null ? (
-        <Dashboard
-          boards={boards}
-          onOpen={setActiveBoardId}
-          onCreate={handleCreate}
-          onDelete={deleteBoard}
-          onRename={renameBoard}
-          onImport={importBoard}
-        />
+        <>
+          <button
+            onClick={toggleTheme}
+            title="Toggle theme"
+            style={{
+              position: 'fixed',
+              top: '12px',
+              right: '16px',
+              zIndex: 100,
+              fontSize: '18px',
+              background: 'none',
+              border: 'none',
+              cursor: 'pointer',
+              color: 'var(--text-muted)',
+            }}
+          >
+            {theme === 'dark' ? '☀' : '☾'}
+          </button>
+          <Dashboard
+            boards={boards}
+            onOpen={setActiveBoardId}
+            onCreate={handleCreate}
+            onDelete={deleteBoard}
+            onRename={renameBoard}
+            onImport={importBoard}
+          />
+        </>
       ) : (
         <Suspense fallback={null}>
           <Canvas
@@ -54,6 +55,7 @@ export default function App() {
             onSave={saveBoard}
             onRename={renameBoard}
             onExport={exportBoard}
+            onToggleTheme={toggleTheme}
             theme={theme}
           />
         </Suspense>

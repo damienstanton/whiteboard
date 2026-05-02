@@ -54,8 +54,11 @@ export function useBoards() {
     elements: readonly ExcalidrawElement[],
     appState: Partial<AppState>,
   ): void {
+    // collaborators is a Map — JSON.stringify turns it into {} which crashes
+    // Excalidraw on next load when it tries to call Map methods on a plain object
+    const { collaborators, ...safeState } = appState as AppState
     update(prev => prev.map(b =>
-      b.id === id ? { ...b, elements, appState, updatedAt: Date.now() } : b,
+      b.id === id ? { ...b, elements, appState: safeState, updatedAt: Date.now() } : b,
     ))
   }
 
