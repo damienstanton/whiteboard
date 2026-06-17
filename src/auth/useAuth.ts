@@ -60,7 +60,7 @@ export function useAuth() {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
     if (!clientId) {
       console.warn('VITE_GOOGLE_CLIENT_ID is not set; Google sign-in is disabled.')
-      setStatus('signed-out')
+      setStatus('misconfigured')
       return
     }
 

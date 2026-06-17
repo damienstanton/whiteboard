@@ -29,7 +29,7 @@ export function SignIn({ status, deniedEmail, renderButton, signOut }: Props) {
       textAlign: 'center',
     }}>
       <h1 style={{ fontSize: '20px', fontWeight: 600 }}>Damien's Whiteboard</h1>
-      {status === 'unauthorized' ? (
+      {status === 'unauthorized' && (
         <>
           <p style={{ color: 'var(--text-muted)', maxWidth: '360px' }}>
             <strong>{deniedEmail}</strong> is not on the approved list for this whiteboard.
@@ -47,7 +47,13 @@ export function SignIn({ status, deniedEmail, renderButton, signOut }: Props) {
             Try another account
           </button>
         </>
-      ) : (
+      )}
+      {status === 'misconfigured' && (
+        <p style={{ color: 'var(--danger)', maxWidth: '360px' }}>
+          Sign-in isn't configured yet — VITE_GOOGLE_CLIENT_ID is missing.
+        </p>
+      )}
+      {status === 'signed-out' && (
         <>
           <p style={{ color: 'var(--text-muted)' }}>Sign in with an approved Google account to continue.</p>
           <div ref={buttonContainerRef} />

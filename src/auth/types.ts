@@ -1,4 +1,4 @@
-export type AuthStatus = 'loading' | 'signed-out' | 'unauthorized' | 'authorized'
+export type AuthStatus = 'loading' | 'signed-out' | 'unauthorized' | 'authorized' | 'misconfigured'
 
 export interface AuthUser {
   email: string

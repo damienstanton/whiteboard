@@ -40,6 +40,14 @@ describe('initial load', () => {
     expect(googleIdentity.initializeGoogleIdentity).toHaveBeenCalledWith('test-client-id', expect.any(Function))
   })
 
+  it('lands on misconfigured when VITE_GOOGLE_CLIENT_ID is missing', async () => {
+    vi.unstubAllEnvs()
+    const { result } = renderHook(() => useAuth())
+
+    await waitFor(() => expect(result.current.status).toBe('misconfigured'))
+    expect(googleIdentity.loadGoogleIdentityScript).not.toHaveBeenCalled()
+  })
+
   it('restores a previously stored approved user without contacting Google', async () => {
     localStorage.setItem('auth-user', JSON.stringify(fakeUser('approved@example.com')))
 

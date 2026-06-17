@@ -32,24 +32,30 @@ export function loadGoogleIdentityScript(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve()
   if (scriptPromise) return scriptPromise
 
-  scriptPromise = new Promise((resolve, reject) => {
-    const onLoad = () => resolve()
-    const onError = () => reject(new Error('failed to load Google Identity Services script'))
-
+  scriptPromise = new Promise<void>((resolve, reject) => {
     const existing = document.querySelector<HTMLScriptElement>(`script[src="${GIS_SRC}"]`)
-    if (existing) {
-      existing.addEventListener('load', onLoad)
-      existing.addEventListener('error', onError)
-      return
+    const script = existing ?? document.createElement('script')
+
+    function onLoad() {
+      resolve()
+    }
+    function onError() {
+      script.remove()
+      reject(new Error('failed to load Google Identity Services script'))
     }
 
-    const script = document.createElement('script')
-    script.src = GIS_SRC
-    script.async = true
-    script.defer = true
     script.addEventListener('load', onLoad)
     script.addEventListener('error', onError)
-    document.head.appendChild(script)
+
+    if (!existing) {
+      script.src = GIS_SRC
+      script.async = true
+      script.defer = true
+      document.head.appendChild(script)
+    }
+  }).catch(error => {
+    scriptPromise = null
+    throw error
   })
 
   return scriptPromise
@@ -80,7 +86,9 @@ export function signOutGoogle(): void {
 function base64UrlDecode(segment: string): string {
   const base64 = segment.replace(/-/g, '+').replace(/_/g, '/')
   const pad = (4 - base64.length % 4) % 4
-  return atob(base64.padEnd(base64.length + pad, '='))
+  const binary = atob(base64.padEnd(base64.length + pad, '='))
+  const bytes = Uint8Array.from(binary, char => char.charCodeAt(0))
+  return new TextDecoder().decode(bytes)
 }
 
 export function decodeCredential(jwt: string): DecodeResult {

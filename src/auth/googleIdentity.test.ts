@@ -2,8 +2,11 @@ import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { decodeCredential } from './googleIdentity'
 
 function fakeJwt(payload: Record<string, unknown>): string {
-  const base64url = (obj: unknown) =>
-    btoa(JSON.stringify(obj)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  const base64url = (obj: unknown) => {
+    const bytes = new TextEncoder().encode(JSON.stringify(obj))
+    const binary = Array.from(bytes, byte => String.fromCharCode(byte)).join('')
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  }
   return `${base64url({ alg: 'RS256' })}.${base64url(payload)}.signature`
 }
 
@@ -41,6 +44,15 @@ describe('decodeCredential', () => {
   it('rejects an unparseable payload segment', () => {
     expect(decodeCredential('header.not-base64!.sig').ok).toBe(false)
   })
+
+  it('decodes non-ASCII characters in the name correctly', () => {
+    const jwt = fakeJwt({ email: 'a@b.com', name: '渡辺 太郎' })
+    const result = decodeCredential(jwt)
+    expect(result).toEqual({
+      ok: true,
+      value: { email: 'a@b.com', email_verified: false, name: '渡辺 太郎', picture: '' },
+    })
+  })
 })
 
 describe('loadGoogleIdentityScript', () => {
@@ -71,5 +83,18 @@ describe('loadGoogleIdentityScript', () => {
     const script = document.head.querySelector('script')!
     script.dispatchEvent(new Event('error'))
     await expect(pending).rejects.toThrow('failed to load Google Identity Services script')
+  })
+
+  it('allows a retry after a failed load', async () => {
+    const { loadGoogleIdentityScript } = await import('./googleIdentity')
+    const firstAttempt = loadGoogleIdentityScript()
+    document.head.querySelector('script')!.dispatchEvent(new Event('error'))
+    await expect(firstAttempt).rejects.toThrow()
+    expect(document.head.querySelector('script')).toBeNull()
+
+    const secondAttempt = loadGoogleIdentityScript()
+    expect(document.head.querySelectorAll('script').length).toBe(1)
+    document.head.querySelector('script')!.dispatchEvent(new Event('load'))
+    await expect(secondAttempt).resolves.toBeUndefined()
   })
 })
